@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Humanizer</title>
+<style>
+:root {
+  --bg:    #0c0c0c;
+  --bg2:   #131313;
+  --bg3:   #1a1a1a;
+  --bg4:   #212121;
+  --bdr:   #222;
+  --bdr2:  #2c2c2c;
+  --tx:    #e0e0e0;
+  --tx2:   #888;
+  --tx3:   #4a4a4a;
+  --acc:   #6366f1;
+  --acc2:  #4f52d4;
+  --grn:   #22c55e;
+  --ylw:   #eab308;
+  --red:   #ef4444;
+  --r:     7px;
+  --font:  'Inter', system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);display:flex;flex-direction:column}
+
+/* HEADER */
+header{height:48px;min-height:48px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:0 18px;gap:10px}
+.logo{font-size:15px;font-weight:700;letter-spacing:-.4px}
+.logo span{color:var(--acc)}
+.badge{font-size:10px;font-weight:600;color:var(--tx3);background:var(--bg3);border:1px solid var(--bdr2);padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.mode-group{display:flex;background:var(--bg3);border:1px solid var(--bdr2);border-radius:6px;padding:3px;gap:2px}
+.mode-btn{padding:3px 12px;border-radius:4px;border:none;background:transparent;color:var(--tx2);font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font);transition:all .15s}
+.mode-btn.on{background:var(--acc);color:#fff}
+.mode-btn:hover:not(.on){color:var(--tx)}
+.api-ind{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tx3)}
+.api-dot{width:6px;height:6px;border-radius:50%;background:var(--tx3)}
+.api-dot.ok{background:var(--grn)}
+.api-dot.err{background:var(--red)}
+
+/* WORKSPACE */
+.workspace{flex:1;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.panel:first-child{border-right:1px solid var(--bdr)}
+
+/* PANEL HEADER WITH TABS */
+.panel-hdr{height:38px;min-height:38px;border-bottom:1px solid var(--bdr);display:flex;align-items:stretch;padding:0;gap:0}
+.tab-btn{padding:0 16px;border:none;border-right:1px solid var(--bdr);background:transparent;color:var(--tx3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;font-family:var(--font);transition:all .15s;border-bottom:2px solid transparent}
+.tab-btn.on{color:var(--tx);border-bottom-color:var(--acc);background:var(--bg2)}
+.tab-btn:hover:not(.on){color:var(--tx2)}
+.panel-hdr-end{margin-left:auto;display:flex;align-items:center;padding-right:14px;gap:8px}
+.wc{font-size:11px;color:var(--tx3)}
+.copy-btn{padding:2px 8px;background:var(--bg3);border:1px solid var(--bdr2);border-radius:4px;color:var(--tx2);font-size:11px;cursor:pointer;transition:all .15s;font-family:var(--font)}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc)}
+.copy-btn.ok{color:var(--grn);border-color:var(--grn)}
+
+/* TEXT AREA */
+.tab-pane{flex:1;display:none;overflow:hidden;position:relative}
+.tab-pane.on{display:flex;flex-direction:column}
+textarea{flex:1;background:transparent;border:none;outline:none;padding:18px 20px;color:var(--tx);font-family:var(--font);font-size:14px;line-height:1.8;resize:none;overflow-y:auto}
+textarea::placeholder{color:var(--tx3)}
+textarea::-webkit-scrollbar{width:4px}
+textarea::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* FILE DROP ZONE */
+.drop-zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:16px;border:2px dashed var(--bdr2);border-radius:12px;cursor:pointer;transition:all .2s;position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--acc);background:rgba(99,102,241,.04)}
+.drop-icon{font-size:28px;color:var(--tx3)}
+.drop-title{font-size:14px;font-weight:500;color:var(--tx2)}
+.drop-sub{font-size:12px;color:var(--tx3)}
+.drop-types{display:flex;gap:6px}
+.type-badge{font-size:10px;font-weight:600;background:var(--bg3);border:1px solid var(--bdr2);color:var(--tx3);padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.4px}
+#file-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* FILE LOADED STATE */
+.file-loaded{flex:1;display:none;flex-direction:column;padding:20px;gap:12px}
+.file-loaded.on{display:flex}
+.file-card{background:var(--bg3);border:1px solid var(--bdr2);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.file-icon{width:36px;height:36px;border-radius:8px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:13px;font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-size:11px;color:var(--tx3);margin-top:2px}
+.file-rm{width:24px;height:24px;border-radius:5px;border:none;background:transparent;color:var(--tx3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .15s}
+.file-rm:hover{background:var(--bg4);color:var(--red)}
+.file-preview{flex:1;background:var(--bg3);border:1px solid var(--bdr2);border-radius:8px;padding:14px;overflow-y:auto;font-size:13px;line-height:1.7;color:var(--tx2)}
+.file-preview::-webkit-scrollbar{width:4px}
+.file-preview::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+
+/* OUTPUT AREA */
+.out-wrap{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#output-text{flex:1;background:transparent;border:none;outline:none;padding:18px 20px;color:var(--tx);font-family:var(--font);font-size:14px;line-height:1.8;resize:none;overflow-y:auto;display:none}
+#output-text.on{display:block}
+#output-text::-webkit-scrollbar{width:4px}
+#output-text::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:2px}
+.empty-out{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none}
+.empty-out.hidden{display:none}
+.empty-icon{width:38px;height:38px;border-radius:9px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--tx3)}
+.empty-out p{font-size:13px;color:var(--tx3)}
+
+/* LOADING */
+.loading-overlay{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:20}
+.loading-overlay.on{display:flex}
+.spinner{width:26px;height:26px;border:2px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* CHUNK PROGRESS */
+.chunk-progress{display:flex;flex-direction:column;gap:8px;width:220px}
+.cp-header{font-size:12px;color:var(--tx2);display:flex;justify-content:space-between}
+.cp-bar-wrap{width:100%;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.cp-bar{height:100%;background:var(--acc);border-radius:2px;width:0%;transition:width .4s ease}
+.cp-label{font-size:11px;color:var(--tx3)}
+.stage-list{display:flex;flex-direction:column;gap:6px;width:220px}
+.s-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx3);transition:color .2s}
+.s-row.cur{color:var(--tx)}
+.s-row.done{color:var(--grn)}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--tx3);flex-shrink:0;transition:background .2s}
+.s-row.cur .sdot{background:var(--acc);animation:pulse .9s infinite}
+.s-row.done .sdot{background:var(--grn)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* STATS BAR */
+.stats-bar{border-top:1px solid var(--bdr);background:var(--bg);padding:0 18px;display:flex;align-items:stretch;gap:0;max-height:0;overflow:hidden;transition:max-height .3s ease}
+.stats-bar.on{max-height:88px}
+.sc{flex:1;padding:9px 0;display:flex;flex-direction:column;gap:5px;border-right:1px solid var(--bdr);padding-right:18px;margin-right:18px}
+.sc:last-child{border-right:none;padding-right:0;margin-right:0}
+.sc-lbl{font-size:10px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.sr{display:flex;align-items:center;gap:5px;font-size:11px}
+.sk{color:var(--tx3);min-width:86px}
+.sv{font-weight:600;color:var(--tx2)}
+.sv.g{color:var(--grn)}.sv.y{color:var(--ylw)}.sv.r{color:var(--red)}.sv.d{color:var(--tx3)}
+.dlt{font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;background:var(--bg3)}
+.dlt.pos{color:var(--grn)}.dlt.neg{color:var(--red)}
+.meter{display:flex;align-items:center;gap:5px}
+.mbar{width:50px;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.mfill{height:100%;border-radius:2px;transition:width .5s,background .5s;width:0%}
+
+/* BOTTOM BAR */
+.btm{height:50px;min-height:50px;border-top:1px solid var(--bdr);display:flex;align-items:center;padding:0 18px;gap:9px}
+.btn-main{height:32px;padding:0 18px;background:var(--acc);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.btn-main:hover:not(:disabled){background:var(--acc2);transform:translateY(-1px)}
+.btn-main:disabled{background:var(--bg3);color:var(--tx3);cursor:not-allowed;transform:none;border:1px solid var(--bdr2)}
+.btn-ghost{height:32px;padding:0 12px;background:transparent;color:var(--tx2);border:1px solid var(--bdr2);border-radius:var(--r);font-size:13px;cursor:pointer;font-family:var(--font);transition:all .15s}
+.btn-ghost:hover{border-color:var(--red);color:var(--red)}
+.btn-dl{height:32px;padding:0 14px;background:transparent;color:var(--grn);border:1px solid rgba(34,197,94,.35);border-radius:var(--r);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .15s;display:none}
+.btn-dl:hover{background:rgba(34,197,94,.08);border-color:var(--grn)}
+.sep{width:1px;height:18px;background:var(--bdr2);flex-shrink:0}
+.kbd{font-size:11px;color:var(--tx3);background:var(--bg3);border:1px solid var(--bdr2);border-radius:4px;padding:2px 6px;font-family:monospace}
+.btm-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.link-btn{font-size:12px;color:var(--tx3);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;transition:all .15s;background:none;border:none;font-family:var(--font)}
+.link-btn:hover{color:var(--tx2);text-decoration-color:var(--bdr2)}
+
+/* TOAST */
+.toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(10px);background:#1c1010;border:1px solid #4a1818;color:var(--red);padding:8px 16px;border-radius:var(--r);font-size:13px;opacity:0;transition:all .25s;pointer-events:none;z-index:99;max-width:380px;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:700px){
+  .workspace{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .panel:first-child{border-right:none;border-bottom:1px solid var(--bdr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">human<span>izer</span></div>
+  <div class="badge">local</div>
+  <div class="hdr-r">
+    <div class="mode-group">
+      <button class="mode-btn on" data-mode="quality">Quality</button>
+      <button class="mode-btn" data-mode="fast">Fast</button>
+    </div>
+    <div class="mode-group" id="dialect-group">
+      <button class="mode-btn on" data-dialect="uk">🇬🇧 UK</button>
+      <button class="mode-btn" data-dialect="us">🇺🇸 US</button>
+    </div>
+    <div class="api-ind">
+      <div class="api-dot" id="api-dot"></div>
+      <span id="api-lbl">checking…</span>
+    </div>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- ── INPUT PANEL ── -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <button class="tab-btn on" data-tab="text" data-panel="in">Text</button>
+      <button class="tab-btn" data-tab="file" data-panel="in">File</button>
+      <div class="panel-hdr-end">
+        <span class="wc" id="in-wc">0 words</span>
+      </div>
+    </div>
+
+    <!-- TEXT TAB -->
+    <div class="tab-pane on" id="in-text-pane">
+      <textarea id="input-text" placeholder="Paste AI-generated text here…" spellcheck="false"></textarea>
+    </div>
+
+    <!-- FILE TAB -->
+    <div class="tab-pane" id="in-file-pane">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".pdf,.docx,.txt">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Drop file here or click to browse</div>
+        <div class="drop-types">
+          <span class="type-badge">PDF</span>
+          <span class="type-badge">DOCX</span>
+          <span class="type-badge">TXT</span>
+        </div>
+        <div class="drop-sub">Max ~15,000 words recommended</div>
+      </div>
+      <div class="file-loaded" id="file-loaded">
+        <div class="file-card">
+          <div class="file-icon" id="file-icon">📄</div>
+          <div class="file-info">
+            <div class="file-name" id="file-name">—</div>
+            <div class="file-meta" id="file-meta">—</div>
+          </div>
+          <button class="file-rm" id="file-rm" title="Remove file">✕</button>
+        </div>
+        <div class="file-preview" id="file-preview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── OUTPUT PANEL ── -->
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="tab-btn on" style="cursor:default">Output</div>
+      <div class="panel-hdr-end">
+        <button class="copy-btn" id="copy-btn" style="display:none">Copy</button>
+        <span class="wc" id="out-wc"></span>
+      </div>
+    </div>
+    <div class="out-wrap">
+      <div class="empty-out" id="empty-out">
+        <div class="empty-icon">✦</div>
+        <p>Output appears here</p>
+      </div>
+      <textarea id="output-text" readonly spellcheck="false"></textarea>
+      <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <!-- Chunk progress (file/long text) -->
+        <div class="chunk-progress" id="chunk-prog" style="display:none">
+          <div class="cp-header">
+            <span>Processing chunks</span>
+            <span id="cp-count">0 / 0</span>
+          </div>
+          <div class="cp-bar-wrap"><div class="cp-bar" id="cp-bar"></div></div>
+          <div class="cp-label" id="cp-label">Starting…</div>
+        </div>
+        <!-- Stage progress (single text) -->
+        <div class="stage-list" id="stage-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar" id="stats-bar">
+  <div class="sc">
+    <div class="sc-lbl">Before</div>
+    <div class="sr"><span class="sk">AI likelihood</span><span class="sv d" id="b-like">—</span></div>
+    <div class="sr"><span class="sk">Burstiness</span><span class="sv d" id="b-burst">—</span></div>
+    <div class="sr"><span class="sk">AI tells</span><span class="sv d" id="b-tells">—</span></div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">After</div>
+    <div class="sr">
+      <span class="sk">AI likelihood</span>
+      <div class="meter"><div class="mbar"><div class="mfill" id="mfill"></div></div><span class="sv d" id="a-like">—</span></div>
+      <span class="dlt" id="d-like" style="display:none"></span>
+    </div>
+    <div class="sr"><span class="sk">Burstiness</span><span class="sv d" id="a-burst">—</span><span class="dlt" id="d-burst" style="display:none"></span></div>
+    <div class="sr"><span class="sk">AI tells</span><span class="sv d" id="a-tells">—</span></div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Signals</div>
+    <div class="sr"><span class="sk">Contractions</span><span class="sv d" id="s-cont">—</span></div>
+    <div class="sr"><span class="sk">Human markers</span><span class="sv d" id="s-mark">—</span></div>
+    <div class="sr"><span class="sk">Conj. openers</span><span class="sv d" id="s-conj">—</span></div>
+  </div>
+  <div class="sc">
+    <div class="sc-lbl">Sentence shape</div>
+    <div class="sr"><span class="sk">Short (≤8w)</span><span class="sv d" id="s-sh">—</span></div>
+    <div class="sr"><span class="sk">Long (≥30w)</span><span class="sv d" id="s-lg">—</span></div>
+    <div class="sr"><span class="sk">Spread</span><span class="sv d" id="s-sp">—</span></div>
+  </div>
+</div>
+
+<div class="btm">
+  <button class="btn-main" id="humanize-btn">Humanize</button>
+  <button class="btn-ghost" id="clear-btn">Clear</button>
+  <button class="btn-dl" id="dl-btn">⬇ Download DOCX</button>
+  <div class="sep"></div>
+  <span class="kbd">Ctrl+Enter</span>
+  <div class="btm-r">
+    <button class="link-btn" id="analyze-btn">Analyze input</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const inputEl  = $('input-text');
+const outputEl = $('output-text');
+const mainBtn  = $('humanize-btn');
+const clearBtn = $('clear-btn');
+const copyBtn  = $('copy-btn');
+const dlBtn    = $('dl-btn');
+const loadEl   = $('loading');
+const stageListEl = $('stage-list');
+const emptyEl  = $('empty-out');
+const statsBar = $('stats-bar');
+const toastEl  = $('toast');
+
+let mode = 'quality';
+let dialect = 'uk';
+let beforeAnalysis = null;
+let currentResultId = null;
+let loadedFile = null;     // { file: File, text: string }
+let activeTab = 'text';    // 'text' | 'file'
+
+// ── MODE TOGGLE ────────────────────────────────────────────────────────────
+document.querySelectorAll('.mode-btn[data-mode]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn[data-mode]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    mode = b.dataset.mode;
+  });
+});
+
+// ── DIALECT TOGGLE ─────────────────────────────────────────────────────────
+document.querySelectorAll('.mode-btn[data-dialect]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn[data-dialect]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    dialect = b.dataset.dialect;
+  });
+});
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn[data-panel="in"]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn[data-panel="in"]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    activeTab = b.dataset.tab;
+    $('in-text-pane').classList.toggle('on', activeTab === 'text');
+    $('in-file-pane').classList.toggle('on', activeTab === 'file');
+    updateInputWc();
+  });
+});
+
+// ── WORD COUNT ─────────────────────────────────────────────────────────────
+function wc(t) { return t.trim() ? t.trim().split(/\s+/).length : 0; }
+function updateInputWc() {
+  let count = 0;
+  if (activeTab === 'text') count = wc(inputEl.value);
+  else if (loadedFile) count = wc(loadedFile.text);
+  $('in-wc').textContent = count + ' words';
+}
+inputEl.addEventListener('input', updateInputWc);
+
+// ── API HEALTH ────────────────────────────────────────────────────────────
+(async () => {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    $('api-dot').className = 'api-dot ' + (d.api_key_set ? 'ok' : 'err');
+    $('api-lbl').textContent = d.api_key_set ? 'API ready' : 'No API key';
+  } catch {
+    $('api-dot').className = 'api-dot err';
+    $('api-lbl').textContent = 'Offline';
+  }
+})();
+
+// ── FILE UPLOAD ───────────────────────────────────────────────────────────
+const dropZone = $('drop-zone');
+const fileInput = $('file-input');
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleFile(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+async function handleFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['pdf','docx','txt'].includes(ext)) { toast('Unsupported file type. Use PDF, DOCX or TXT.'); return; }
+
+  // Extract preview text client-side for TXT only
+  let previewText = '';
+  if (ext === 'txt') {
+    previewText = await file.text();
+  } else {
+    previewText = `[${ext.toUpperCase()} — text will be extracted server-side]`;
+  }
+
+  loadedFile = { file, text: previewText, ext };
+
+  // Show file card
+  const icons = { pdf: '📕', docx: '📘', txt: '📄' };
+  $('file-icon').textContent = icons[ext] || '📄';
+  $('file-name').textContent = file.name;
+  $('file-meta').textContent = formatBytes(file.size) + (ext !== 'txt' ? '' : ' · ' + wc(previewText) + ' words');
+  $('file-preview').textContent = ext === 'txt' ? previewText.slice(0, 600) + (previewText.length > 600 ? '…' : '') : 'Text will be extracted when humanized.';
+
+  $('drop-zone').style.display = 'none';
+  $('file-loaded').classList.add('on');
+  updateInputWc();
+}
+
+$('file-rm').addEventListener('click', () => {
+  loadedFile = null;
+  fileInput.value = '';
+  $('drop-zone').style.display = '';
+  $('file-loaded').classList.remove('on');
+  updateInputWc();
+});
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+// ── ANALYZE INPUT ─────────────────────────────────────────────────────────
+$('analyze-btn').addEventListener('click', async () => {
+  const text = getInputText();
+  if (!text) { toast('Nothing to analyze.'); return; }
+  try {
+    const r = await fetch('/api/analyze', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({text})
+    });
+    const data = await r.json();
+    showBeforeStats(data);
+    statsBar.classList.add('on');
+  } catch(e) { toast('Analyze failed.'); }
+});
+
+function getInputText() {
+  if (activeTab === 'text') return inputEl.value.trim();
+  if (activeTab === 'file' && loadedFile && loadedFile.ext === 'txt') return loadedFile.text.trim();
+  return null; // file will be sent as multipart
+}
+
+// ── HUMANIZE ──────────────────────────────────────────────────────────────
+mainBtn.addEventListener('click', run);
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !mainBtn.disabled) run();
+});
+
+async function run() {
+  const isFile = activeTab === 'file' && loadedFile;
+  const textMode = activeTab === 'text';
+  const text = textMode ? inputEl.value.trim() : (loadedFile?.ext === 'txt' ? loadedFile.text.trim() : null);
+
+  if (!isFile && (!text || wc(text) < 5)) { toast('Need at least 5 words.'); return; }
+
+  currentResultId = null;
+  dlBtn.style.display = 'none';
+
+  // Analyze before
+  if (text) {
+    try {
+      const r = await fetch('/api/analyze', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({text})
+      });
+      beforeAnalysis = await r.json();
+      showBeforeStats(beforeAnalysis);
+    } catch {}
+  }
+
+  // For short text (text tab, < 500 words) use simple JSON endpoint
+  if (textMode && wc(text) <= 500) {
+    await runSimple(text);
+  } else {
+    await runStream(isFile ? loadedFile.file : null, text);
+  }
+}
+
+async function runSimple(text) {
+  setLoading(true, false);
+  const stages = mode === 'quality'
+    ? ['Restructuring sentences', 'Adding voice', 'Natural imperfections', 'Authenticity pass']
+    : ['Rewriting', 'Checking quality', 'Polishing'];
+  animateStages(stages);
+
+  try {
+    const r = await fetch('/api/humanize', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({text, mode, dialect})
+    });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail); }
+    const data = await r.json();
+    showOutput(data.text);
+    showAfterStats(data.analysis, beforeAnalysis);
+    statsBar.classList.add('on');
+  } catch(e) { toast(e.message || 'Error'); }
+  finally { setLoading(false, false); }
+}
+
+async function runStream(file, text) {
+  setLoading(true, true);
+
+  const form = new FormData();
+  form.append('mode', mode);
+  form.append('dialect', dialect);
+  if (file) {
+    form.append('file', file);
+  } else {
+    form.append('text', text);
+  }
+
+  try {
+    const res = await fetch('/api/process-stream', { method: 'POST', body: form });
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.detail || 'Server error');
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop(); // keep incomplete line
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const raw = line.slice(6).trim();
+        if (!raw) continue;
+        try {
+          handleSSEEvent(JSON.parse(raw));
+        } catch {}
+      }
+    }
+  } catch(e) {
+    toast(e.message || 'Stream error');
+  } finally {
+    setLoading(false, true);
+  }
+}
+
+function handleSSEEvent(ev) {
+  switch (ev.type) {
+    case 'start':
+      initChunkProgress(ev.total_chunks);
+      break;
+    case 'progress':
+      updateChunkProgress(ev.chunk, ev.total, ev.stage);
+      break;
+    case 'chunk_done':
+      advanceChunkProgress(ev.chunk, ev.total);
+      break;
+    case 'complete':
+      showOutput(ev.text);
+      if (ev.analysis) { showAfterStats(ev.analysis, beforeAnalysis); statsBar.classList.add('on'); }
+      if (ev.result_id) {
+        currentResultId = ev.result_id;
+        dlBtn.style.display = '';
+      }
+      break;
+    case 'error':
+      toast(ev.message || 'Processing error');
+      break;
+  }
+}
+
+// ── CHUNK PROGRESS ────────────────────────────────────────────────────────
+let cpTotal = 0;
+function initChunkProgress(total) {
+  cpTotal = total;
+  $('cp-count').textContent = `0 / ${total}`;
+  $('cp-bar').style.width = '0%';
+  $('cp-label').textContent = 'Extracting text…';
+  $('chunk-prog').style.display = '';
+  stageListEl.style.display = 'none';
+}
+function updateChunkProgress(chunk, total, stage) {
+  $('cp-count').textContent = `${chunk - 1} / ${total}`;
+  $('cp-label').textContent = `Chunk ${chunk} — ${stage}`;
+}
+function advanceChunkProgress(chunk, total) {
+  const pct = Math.round((chunk / total) * 100);
+  $('cp-bar').style.width = pct + '%';
+  $('cp-count').textContent = `${chunk} / ${total}`;
+  if (chunk === total) $('cp-label').textContent = 'Finalizing…';
+}
+
+// ── STAGE ANIMATION (simple mode) ────────────────────────────────────────
+let _stageTimer;
+function animateStages(stages) {
+  stageListEl.innerHTML = '';
+  $('chunk-prog').style.display = 'none';
+  stageListEl.style.display = '';
+  stages.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 's-row'; el.id = 'sr' + i;
+    el.innerHTML = `<div class="sdot"></div><span>${s}</span>`;
+    stageListEl.appendChild(el);
+  });
+  let cur = 0;
+  const tick = () => {
+    if (cur > 0) { const p = $('sr'+(cur-1)); if(p) p.className='s-row done'; }
+    if (cur < stages.length) {
+      const c = $('sr'+cur); if(c) c.className='s-row cur';
+      cur++;
+      _stageTimer = setTimeout(tick, 2600 + Math.random()*1200);
+    }
+  };
+  tick();
+}
+
+// ── OUTPUT ────────────────────────────────────────────────────────────────
+function showOutput(text) {
+  outputEl.value = text;
+  outputEl.classList.add('on');
+  emptyEl.classList.add('hidden');
+  copyBtn.style.display = '';
+  $('out-wc').textContent = wc(text) + ' words';
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+function showBeforeStats(a) {
+  $('b-like').textContent = pct(a.ai_likelihood);
+  colorV($('b-like'), a.ai_likelihood, true);
+  $('b-burst').textContent = (a.sentence_stats?.burstiness ?? 0).toFixed(2);
+  const t = a.ai_tells?.length ?? 0;
+  $('b-tells').textContent = t === 0 ? 'none' : t;
+  $('b-tells').className = 'sv ' + (t === 0 ? 'g' : 'r');
+}
+
+function showAfterStats(a, before) {
+  const like = a.ai_likelihood;
+  $('mfill').style.width = (like * 100) + '%';
+  $('mfill').style.background = like < 0.25 ? 'var(--grn)' : like < 0.5 ? 'var(--ylw)' : 'var(--red)';
+  $('a-like').textContent = pct(like);
+  colorV($('a-like'), like, true);
+
+  const burst = a.sentence_stats?.burstiness ?? 0;
+  $('a-burst').textContent = burst.toFixed(2);
+  colorV($('a-burst'), burst, false);
+
+  const tells = a.ai_tells?.length ?? 0;
+  $('a-tells').textContent = tells === 0 ? 'none' : tells;
+  $('a-tells').className = 'sv ' + (tells === 0 ? 'g' : 'r');
+
+  if (before) {
+    showDelta('d-like',  before.ai_likelihood - like, true, '%');
+    showDelta('d-burst', burst - (before.sentence_stats?.burstiness ?? 0), false, '');
+  }
+
+  const cont = a.has_contractions;
+  $('s-cont').textContent = cont ? '✓ yes' : '✗ no';
+  $('s-cont').className = 'sv ' + (cont ? 'g' : 'r');
+
+  const hm = a.human_markers ?? 0;
+  $('s-mark').textContent = hm;
+  $('s-mark').className = 'sv ' + (hm >= 3 ? 'g' : hm >= 1 ? 'y' : 'r');
+
+  $('s-conj').textContent = a.has_conjunction_openers ? '✓ yes' : '✗ no';
+  $('s-conj').className = 'sv ' + (a.has_conjunction_openers ? 'g' : 'y');
+
+  const ss = a.sentence_stats ?? {};
+  $('s-sh').textContent = ss.short_count ?? '—';
+  $('s-sh').className = 'sv ' + ((ss.short_count ?? 0) >= 3 ? 'g' : 'y');
+  $('s-lg').textContent = ss.long_count ?? '—';
+  $('s-lg').className = 'sv ' + ((ss.long_count ?? 0) >= 2 ? 'g' : 'y');
+  const spread = (ss.max_len ?? 0) - (ss.min_len ?? 0);
+  $('s-sp').textContent = spread;
+  $('s-sp').className = 'sv ' + (spread >= 25 ? 'g' : spread >= 15 ? 'y' : 'r');
+}
+
+function showDelta(id, diff, higherGood, unit) {
+  const el = $(id); el.style.display = '';
+  const pos = diff > 0;
+  const good = higherGood ? pos : !pos;
+  const sign = pos ? '+' : '';
+  const val = Math.abs(diff) < 0.005 ? '~0'
+    : sign + (unit === '%' ? Math.round(diff * 100) + '%' : diff.toFixed(2));
+  el.textContent = val;
+  el.className = 'dlt ' + (good ? 'pos' : 'neg');
+}
+
+function pct(v) { return Math.round(v * 100) + '%'; }
+function colorV(el, v, invertGood) {
+  const g = invertGood ? v < 0.3 : v > 0.5;
+  const y = invertGood ? v < 0.55 : v > 0.3;
+  el.className = 'sv ' + (g ? 'g' : y ? 'y' : 'r');
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────────────────
+clearBtn.addEventListener('click', () => {
+  inputEl.value = ''; updateInputWc();
+  outputEl.value = ''; outputEl.classList.remove('on');
+  emptyEl.classList.remove('hidden');
+  copyBtn.style.display = 'none';
+  dlBtn.style.display = 'none';
+  $('out-wc').textContent = '';
+  statsBar.classList.remove('on');
+  beforeAnalysis = null; currentResultId = null;
+  // reset file
+  loadedFile = null; fileInput.value = '';
+  $('drop-zone').style.display = '';
+  $('file-loaded').classList.remove('on');
+});
+
+copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText(outputEl.value).then(() => {
+    copyBtn.textContent = 'Copied!'; copyBtn.classList.add('ok');
+    setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('ok'); }, 2000);
+  });
+});
+
+dlBtn.addEventListener('click', () => {
+  if (!currentResultId) return;
+  window.location = '/api/download/' + currentResultId;
+});
+
+function setLoading(on, isStream) {
+  mainBtn.disabled = on;
+  mainBtn.textContent = on ? 'Working…' : 'Humanize';
+  loadEl.classList.toggle('on', on);
+  if (!on) {
+    stageListEl.innerHTML = '';
+    clearTimeout(_stageTimer);
+    $('chunk-prog').style.display = 'none';
+    stageListEl.style.display = '';
+  }
+}
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  setTimeout(() => toastEl.classList.remove('on'), 3500);
+}
+</script>
+</body>
+</html>
